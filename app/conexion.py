@@ -244,12 +244,29 @@ async def connect(code: str, waba_id: str = "", phone_number_id: str = "") -> st
     """Termina la conexión iniciada en la página. Devuelve el mensaje para la dueña."""
     if not (settings.meta_app_id and settings.app_secret):
         raise ConexionError("Faltan META_APP_ID o APP_SECRET en el servidor.")
-    token = await _exchange_code(code)
-    waba_id = waba_id or await _waba_from_token(token)
-    numero = await _pick_number(waba_id, token, phone_number_id)
-    await _graph("POST", f"{waba_id}/subscribed_apps", token)
+    try:
+        token: str | None = await _exchange_code(code)
+    except ConexionError as e:
+        # Meta a veces rechaza el canje del código en coexistencia («Error validating verification code») aunque el
+        # número sí quedó conectado de su lado. Si la llave permanente ya tiene acceso a la cuenta, no hace falta.
+        if not (waba_id and await _permanent_token_for(waba_id)):
+            raise
+        logger.warning("Canje del código fallido (%s); se sigue con la llave permanente", e)
+        token = None
+    return await finish(waba_id or await _waba_from_token(token or ""), phone_number_id, token)
+
+
+async def finish(waba_id: str, phone_number_id: str = "", token: str | None = None) -> str:
+    """Deja el número conectado al bot: suscribe la app a la cuenta y guarda número y llave. Sin `token` (la llave de
+    la conexión) usa la llave permanente del .env, que debe tener acceso a la cuenta (python -m app.conexion completar)."""
     # El bot usa la llave permanente del .env si ya tiene acceso a la cuenta; si no, la de la conexión (60 días).
     permanente = await _permanent_token_for(waba_id)
+    if not (permanente or token):
+        raise ConexionError(f"La llave del .env no tiene acceso a la cuenta {waba_id}: asígnala al usuario del sistema "
+                            "en business.facebook.com → Usuarios del sistema → Asignar activos.")
+    token = token or permanente
+    numero = await _pick_number(waba_id, token, phone_number_id)
+    await _graph("POST", f"{waba_id}/subscribed_apps", token)
     datos = {
         "waba_id": waba_id, "phone_number_id": numero["id"],
         "numero": numero.get("display_phone_number", ""), "nombre": numero.get("verified_name", ""),
@@ -388,10 +405,17 @@ async def _resync() -> None:
 def main() -> None:
     logging.basicConfig(level=settings.log_level)
     parser = argparse.ArgumentParser(description="Conexión del número de WhatsApp de Saboryarte (coexistencia)")
-    parser.add_argument("accion", choices=["enlace", "estado", "llave", "sincronizar"])
+    parser.add_argument("accion", choices=["enlace", "estado", "llave", "sincronizar", "completar"])
+    parser.add_argument("cuenta", nargs="?", help="completar: id de la cuenta de WhatsApp (WABA) del negocio")
+    parser.add_argument("numero", nargs="?", help="completar: phone_number_id, si la cuenta tiene varios números")
     args = parser.parse_args()
     try:
-        if args.accion == "enlace":
+        if args.accion == "completar":
+            # Cuando Meta ya conectó el número pero la página no pudo terminar (falló el canje del código).
+            if not args.cuenta:
+                raise ConexionError("Uso: python -m app.conexion completar <id de la cuenta> [<phone_number_id>]")
+            print(asyncio.run(finish(args.cuenta, args.numero or "")))
+        elif args.accion == "enlace":
             print(signup_link())
             print(f"Válido por {LINK_HOURS} horas. Ábrelo en un computador con el celular de la app a la mano.")
         elif args.accion == "estado":

@@ -33,13 +33,13 @@ bot. Meta llama a esto **coexistencia**.
    revisión de la app. ✅ Hecho (noviembre de 2026).
 2. **Política de privacidad publicada** con una dirección web (Ley 1581) y cargada en la app: Configuración de la
    app → Básica → URL de la política de privacidad. También el ícono y la categoría de la app.
-3. **Tech Provider: solo si el ensayo lo exige.** La app de Especia es solo para Saboryarte, y registrarla como
+3. **Tech Provider: no se registra de entrada.** La app de Especia es solo para Saboryarte, y registrarla como
    Tech Provider («Yes, I'm a Tech Provider») es irreversible y obliga a una revisión pensada para quien atiende a
-   otros negocios. Primero se hace el ensayo de la sección «Ensayo con otro número». Si Meta rechaza la coexistencia
-   sin ese registro, se pregunta a Meta por soporte directo (business.facebook.com/direct-support) antes de
-   registrarla, o se usa un proveedor oficial.
-4. **Revisión de la app (App Review)**, si Meta la pide, con *acceso avanzado* a `whatsapp_business_messaging` y
-   `whatsapp_business_management`. Meta pide dos videos:
+   otros negocios. Se conecta directo el número de Saboryarte (no se hace ensayo con otro número, decisión de
+   diciembre de 2026); solo si Meta rechaza la conexión se sigue «Si Meta rechaza la conexión», más abajo.
+4. **Revisión de la app (App Review): solo si Meta la pide.** La app y el número son del mismo portafolio, así que
+   puede no hacer falta. Si la pide, es con *acceso avanzado* a `whatsapp_business_messaging` y
+   `whatsapp_business_management`, y Meta pide dos videos:
    - Un mensaje enviado desde la app y recibido en WhatsApp (sirve grabar a Especia respondiendo en el número de
      prueba).
    - La creación de una plantilla de mensaje (sirve grabarla en WhatsApp Manager).
@@ -50,7 +50,10 @@ bot. Meta llama a esto **coexistencia**.
 6. En Facebook Login for Business → Configuración: activar «Login with the JavaScript SDK» y agregar el dominio
    del bot (el de `PUBLIC_BASE_URL`) en los dominios permitidos.
 7. **Webhook** (WhatsApp → Configuration): la dirección `https://<dominio del bot>/webhook` y suscribir los campos
-   `messages`, `smb_message_echoes`, `account_update`, `history` y `smb_app_state_sync`.
+   `messages`, `smb_message_echoes`, `account_update`, `history` y `smb_app_state_sync`. `messages` ya está activo
+   (el número de prueba lo usa); los otros cuatro solo traen avisos cuando hay un número conectado desde la app, así
+   que activarlos antes no cambia nada. El más importante es `smb_message_echoes`: sin él Especia no se entera de
+   que el equipo tomó un chat y le sigue respondiendo al cliente.
 8. En WhatsApp Manager: **método de pago** para los mensajes de la API.
 
 ### Servidor (Hostinger)
@@ -84,6 +87,16 @@ bot. Meta llama a esto **coexistencia**.
 4. Meta muestra un **código QR**: se escanea desde la app de WhatsApp Business (el aviso aparece en la app) y se
    aceptan los permisos, incluido compartir el historial.
 5. La página muestra «¡Listo! …» y al correo del equipo llega «✅ WhatsApp … conectado a Especia».
+   - Si en cambio dice **«Error validating verification code»**, Meta sí conectó el número de su lado pero no
+     entregó la llave de la conexión (pasa en coexistencia sin ser Tech Provider). La página lo resuelve sola si
+     el usuario del sistema ya tiene acceso a la cuenta de WhatsApp (sección 3, «La llave de 60 días», paso 1); si
+     no, se le asigna y se termina desde el servidor:
+
+     ```bash
+     .venv/bin/python -m app.conexion completar <id de la cuenta de WhatsApp>
+     ```
+
+     **Ese comando pone a Especia en el aire** en el número del negocio.
 6. Comprobar:
 
    ```bash
@@ -130,28 +143,26 @@ nunca va al repositorio) y desde ese momento lo usa en lugar de `WHATSAPP_PHONE_
 - El límite inicial es de 250 clientes nuevos por día; sube con la verificación del negocio y la buena calidad de
   los mensajes. Con coexistencia el número envía hasta 20 mensajes por segundo.
 
-## Ensayo con otro número (antes de tocar el de Saboryarte)
+## Si Meta rechaza la conexión
 
-La documentación de Meta exige ser Tech Provider para la coexistencia, pero la configuración de Embedded Signup sí
-aparece sin serlo. El ensayo dice si Meta acepta conectar un número de la app de WhatsApp Business a nuestra app:
+No se hace ensayo con otro número: la primera conexión es la del número de Saboryarte, así que todo lo de la
+sección 1 tiene que estar listo antes (si Meta la acepta, Especia queda en el aire en ese momento). Conviene hacerla
+en horario de atención, con la dueña pendiente de los primeros chats.
 
-1. Un celular con **otro número** (una SIM prepago sirve) y la app WhatsApp Business, con algunos chats.
-2. En el computador, con el bot y ngrok corriendo: en el `.env` local, `PUBLIC_BASE_URL` con la dirección de ngrok,
-   `TRANSFER_LINK_SECRET`, `META_APP_ID` y `META_SIGNUP_CONFIG_ID`. Agregar el dominio de ngrok en Facebook Login
-   for Business → Settings → dominios permitidos del SDK de JavaScript.
-3. `python -m app.conexion enlace`, abrir el enlace y conectar el número de ensayo.
-4. Resultado:
-   - **Conecta y `estado` dice `en la app (coexistencia) = True`:** el camino funciona sin Tech Provider.
-   - **Meta lo rechaza** (la página muestra el error): queda confirmado que hace falta ser Tech Provider o usar un
-     proveedor oficial.
-5. Desconectar el número de ensayo (en su app: Ajustes → Cuenta → Plataforma para empresas → Desconectar) y borrar
-   `data/whatsapp_conexion.json` para que el bot vuelva al número de prueba.
+Si Meta la rechaza, la página de conexión muestra el error y no cambia nada: la app de WhatsApp Business sigue
+igual, los clientes no notan nada y el bot sigue en el número de prueba. Entonces, en este orden:
+
+1. Leer el error. Si habla de permisos o de la revisión de la app, pedir la revisión (paso 4 de la sección 1) y
+   repetir la conexión cuando Meta la apruebe.
+2. Si dice que la coexistencia exige ser Tech Provider, preguntar primero a Meta por soporte directo
+   (business.facebook.com/direct-support).
+3. Solo si Meta no da otra salida: registrar la app como Tech Provider (irreversible) o usar un proveedor oficial
+   que ya ofrezca coexistencia.
 
 ## Pendiente de confirmar con Meta
 
 - Si un negocio puede conectar **su propio número a su propia app** en coexistencia sin registrarse como Tech
-  Provider (lo dice el ensayo). Si Meta lo bloquea, la alternativa es un proveedor oficial que ya ofrezca
-  coexistencia.
+  Provider (lo dirá la conexión del número de Saboryarte). Si Meta lo bloquea, ver «Si Meta rechaza la conexión».
 - Meta no menciona restricciones por país, ni a favor ni en contra de Colombia.
 - Meta anunció la versión 5 de Embedded Signup (20 de octubre de 2026). La página de conexión usa el formato de la
   versión 4 y acepta las dos respuestas; si Meta cambia algo, el error aparece en la misma página.

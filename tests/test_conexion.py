@@ -237,6 +237,58 @@ class TestConectar:
         assert datos["llave"] == "permanente" and datos["token_vence"] is None
         assert settings.whatsapp_token == "llave-permanente"
 
+    def test_si_meta_rechaza_el_codigo_sigue_con_la_llave_permanente(self, entorno, monkeypatch):
+        import asyncio
+        monkeypatch.setattr("app.config.env_whatsapp_token", "llave-permanente")
+        llamadas = _meta_falso(monkeypatch, permanente_con_acceso=True)
+        original = conexion._graph
+
+        async def graph(method, path, token=None, **kwargs):
+            if path == "oauth/access_token":
+                raise conexion.ConexionError("Error validating verification code (código 100)")
+            return await original(method, path, token, **kwargs)
+
+        monkeypatch.setattr("app.conexion._graph", graph)
+        asyncio.run(conexion.connect("codigo-8", "WABA1"))
+        datos = json.loads(conexion_path().read_text())
+        assert datos["llave"] == "permanente" and datos["phone_number_id"] == "PN1"
+        assert ("POST", "WABA1/subscribed_apps", "llave-permanente") in [(m, p, t) for m, p, t, _ in llamadas]
+
+    def test_si_meta_rechaza_el_codigo_sin_llave_con_acceso_falla(self, entorno, monkeypatch):
+        import asyncio
+        monkeypatch.setattr("app.config.env_whatsapp_token", "llave-permanente")
+        _meta_falso(monkeypatch)
+        original = conexion._graph
+
+        async def graph(method, path, token=None, **kwargs):
+            if path == "oauth/access_token":
+                raise conexion.ConexionError("Error validating verification code")
+            return await original(method, path, token, **kwargs)
+
+        monkeypatch.setattr("app.conexion._graph", graph)
+        with pytest.raises(conexion.ConexionError, match="verification code"):
+            asyncio.run(conexion.connect("codigo-9", "WABA1"))
+        assert not conexion_path().exists()
+
+    def test_completar_desde_el_servidor_sin_codigo(self, entorno, monkeypatch):
+        import asyncio
+        monkeypatch.setattr("app.config.env_whatsapp_token", "llave-permanente")
+        llamadas = _meta_falso(monkeypatch, permanente_con_acceso=True)
+        assert "Listo" in asyncio.run(conexion.finish("WABA1"))
+        assert not any(p == "oauth/access_token" for _, p, _, _ in llamadas)
+        assert settings.whatsapp_phone_number_id == "PN1" and settings.whatsapp_token == "llave-permanente"
+
+    def test_completar_sin_acceso_explica_que_hacer(self, entorno, monkeypatch):
+        import asyncio
+        monkeypatch.setattr("app.config.env_whatsapp_token", "llave-permanente")
+        _meta_falso(monkeypatch)
+        with pytest.raises(conexion.ConexionError, match="Asignar activos"):
+            asyncio.run(conexion.finish("WABA1"))
+
+    def test_los_registros_de_httpx_no_muestran_urls(self):
+        import logging
+        assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
+
     def test_al_reiniciar_el_bot_usa_el_numero_conectado(self, entorno, monkeypatch):
         conexion._save({"token": "llave-guardada", "phone_number_id": "PN7", "waba_id": "W"})
         assert apply_connection()["waba_id"] == "W"
