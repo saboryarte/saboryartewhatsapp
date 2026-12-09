@@ -50,7 +50,18 @@ Después, en los paneles:
 
 ## Actualizar a la última versión
 
-Después de cada `git push` a `main` (por ejemplo, un cambio de precios):
+Desde el Mac, con los cambios ya en un commit en `main`, un solo comando hace todo: corre las pruebas, sube a
+GitHub, actualiza el servidor y comprueba que Especia quedó en esa versión y responde.
+
+```bash
+bash deploy/desplegar.sh
+```
+
+Si algo no está listo (cambios sin commit, otra rama, pruebas que fallan, GitHub con commits que el Mac no tiene),
+se detiene antes de subir nada y dice qué hacer. Usa el alias `portfolio-vps` de `~/.ssh/config`; otro servidor se
+indica con `ESPECIA_SERVIDOR=<alias> bash deploy/desplegar.sh`.
+
+A mano, en el servidor, después de cada `git push` a `main` (por ejemplo, un cambio de precios):
 
 ```bash
 sudo bash /opt/especia/deploy/instalar.sh actualizar

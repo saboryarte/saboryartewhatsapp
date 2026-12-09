@@ -239,3 +239,6 @@ whatsapp-claude-agent/
 Especia corre en el VPS de Hostinger en `https://especia.mariomora.tech`: servicio systemd, nginx con https y tareas
 programadas, todo instalado con `deploy/instalar.sh`. Instalación, actualización y comandos útiles:
 [docs/despliegue/servidor.md](docs/despliegue/servidor.md).
+
+Para desplegar desde el Mac lo que ya está en un commit en `main`: `bash deploy/desplegar.sh` (pruebas, push,
+actualización del servidor y comprobación).
