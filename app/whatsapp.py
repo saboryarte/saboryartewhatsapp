@@ -36,6 +36,9 @@ class WhatsAppMessage(BaseModel):
     button: dict[str, Any] | None = None
     location: dict[str, Any] | None = None
     interactive: dict[str, Any] | None = None
+    # Carrito enviado desde el catálogo: {"catalog_id", "text", "product_items": [{product_retailer_id, quantity,
+    # item_price, currency}]}. Trae IDs del catálogo, no nombres (app/carrito.py).
+    order: dict[str, Any] | None = None
 
 
 class WhatsAppProfile(BaseModel):

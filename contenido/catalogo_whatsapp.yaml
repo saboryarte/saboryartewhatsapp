@@ -1,0 +1,28 @@
+# Productos del catálogo de WhatsApp de Saboryarte y su producto en Especia.
+#
+# Cuando un cliente envía un carrito desde el catálogo, WhatsApp no dice el nombre del producto: solo su ID.
+# Aquí va el ID de cada producto, tal como aparece en Commerce Manager → Catálogo → Artículos → «ID de contenido».
+#
+# Cómo llenarlo:
+#   - Escribe el ID entre las comillas, a la derecha del producto. Ejemplo: kit_2: "28374651"
+#   - No cambies los nombres de la izquierda.
+#   - Si un producto no está en el catálogo, deja las comillas vacías.
+#
+# Aquí no van precios: Especia cobra siempre con contenido/precios.yaml. Si un carrito trae un producto sin ID en
+# esta lista, o un precio distinto al de precios.yaml, Especia no cobra y le pasa el chat a una persona.
+
+sal_de_oro: ""
+sal_de_sol: ""
+sal_de_luna_rosa: ""
+sal_de_la_vid: ""
+sal_chilemon: ""
+tierra_de_fuego: ""
+
+kit_mini: ""
+
+# Kits armados: un producto del catálogo por tamaño. El cliente elige las mezclas después, por el chat.
+kit_2: ""
+kit_3: ""
+kit_4: ""
+kit_5: ""
+kit_6: ""

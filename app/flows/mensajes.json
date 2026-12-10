@@ -181,6 +181,33 @@
           "notas": "La lista y el precio salen del catálogo y de contenido/precios.yaml. Si el cliente menciona en cualquier momento que quiere distribuir o revender, pasa directo a Juanita (D1). No se usa un número de unidades como regla. Granel: solo para distribuidores; si un consumidor final lo pide, se le explica y se le muestran las presentaciones de 100 g o los kits. La tierra de fuego no va a granel."
         },
         {
+          "id": "P6C",
+          "tipo": "texto",
+          "texto": "¡Me llegó tu carrito! 🧂",
+          "notas": "Carrito enviado desde el catálogo de WhatsApp (mensaje «order»). Sin kits por armar: si faltan los datos de envío va texto_ciudad (queda en P7); si ya los tenemos, «texto» va antes del resumen P8. Con kits, «texto» va antes de P4C. Productos y precios salen de contenido/catalogo_whatsapp.yaml y precios.yaml (app/carrito.py), nunca del carrito.",
+          "texto_ciudad": "¡Me llegó tu carrito! 🧂 Ya casi está listo tu pedido.\n¿A qué ciudad te lo enviamos? Enviamos a todo Colombia 🇨🇴"
+        },
+        {
+          "id": "P4C",
+          "tipo": "libre",
+          "texto": "Tu kit de [tamaño] mezclas: ¿cuáles quieres? 🎁\nPuedes escribirlas cortas: oro, sol, luna rosa, vid, chilemon o tierra de fuego.",
+          "notas": "Kits que llegaron en un carrito del catálogo, sin mezclas: se pregunta un kit a la vez («texto» si es uno solo; «texto_varios» para el primero de varios y «texto_siguiente» para los demás). Las mezclas se reconocen como en P4K. Al terminar sigue a P7 o al resumen P8. El kit de 6 trae todas y no se pregunta.",
+          "texto_varios": "Tu carrito trae [total] kits 🎁 Los armamos uno a la vez.\nPara el primero, de [tamaño] mezclas: ¿cuáles quieres?\nPuedes escribirlas cortas: oro, sol, luna rosa, vid, chilemon o tierra de fuego.",
+          "texto_siguiente": "¡Anotado! ✨ Ahora el kit [número] de [total], de [tamaño] mezclas: ¿cuáles quieres?"
+        },
+        {
+          "id": "P6H",
+          "tipo": "traspaso",
+          "texto": "¡Me llegó tu carrito! 🧂 Antes de cobrarte, Juanita, de nuestro equipo, le da una revisada 💛 Te escribe en menos de 1 hora para terminar tu pedido.",
+          "notas": "El carrito trae un producto sin ID en contenido/catalogo_whatsapp.yaml o un precio distinto al de precios.yaml. Especia no cobra: pasa el chat a Juanita (motivo «carrito») con la ficha y lo que hay que revisar."
+        },
+        {
+          "id": "P6HF",
+          "tipo": "traspaso",
+          "texto": "¡Me llegó tu carrito! 🧂 Antes de cobrarte, Juanita, de nuestro equipo, le da una revisada 💛 Ahorita estamos fuera de horario (atendemos de lunes a sábado de 8:00 a. m. a 6:00 p. m.): te escribe lo más pronto posible.",
+          "notas": "P6H fuera de horario."
+        },
+        {
           "id": "P7",
           "tipo": "libre",
           "texto": "Perfecto. ¿A qué ciudad te lo enviamos? Enviamos a todo Colombia 🇨🇴",

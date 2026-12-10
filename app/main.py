@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from . import archivo, conexion, precios, privacidad, transferencias
 from .bold import valid_signature
+from .carrito import cart_text, price_feed
 from .config import settings
 from .notify import notify_team
 from .precios import current_prices
@@ -22,8 +23,8 @@ from .flows import format_price
 from .orders import describe_item
 from .pedidos import get_order
 from .router import (
-    check_unanswered_handoffs, handle_bold_event, handle_choice, handle_media, handle_team_message, handle_text,
-    reconcile_pending_links, resolve_transfer,
+    check_unanswered_handoffs, handle_bold_event, handle_choice, handle_media, handle_order, handle_team_message,
+    handle_text, reconcile_pending_links, resolve_transfer,
 )
 from . import bold
 from .state import load_conversation, mark_processed, save_conversation
@@ -99,6 +100,8 @@ def _incoming_text(message: WhatsAppMessage) -> str:
         media = getattr(message, message.type) or {}
         name = media.get("filename") or media.get("caption") or ""
         return f"[{_MEDIA_LABELS[message.type]}{': ' + name if name else ''}]"
+    if message.type == "order":
+        return cart_text(message.order or {})
     reply = interactive_reply(message.interactive)
     return f"[Tocó] {reply.get('title', reply['id'])}" if reply else "[Mensaje interactivo]"
 
@@ -198,7 +201,7 @@ async def _process_payload(payload: WhatsAppPayload) -> None:
                     button = message.button or {}
                     message.interactive = {"type": "button_reply", "button_reply": {
                         "id": button.get("payload"), "title": button.get("text", "")}}
-                if message.type not in ("text", "interactive", "button", *_MEDIA_TYPES):
+                if message.type not in ("text", "interactive", "button", "order", *_MEDIA_TYPES):
                     logger.info("Mensaje tipo '%s' ignorado (id: %s)", message.type, message.id)
                     continue
                 sender = _resolve_sender(message, value.contacts)
@@ -224,6 +227,9 @@ async def _process_payload(payload: WhatsAppPayload) -> None:
                     elif message.type in _MEDIA_TYPES:
                         logger.info("Archivo recibido (id: %s, tipo: %s)", message.id, message.type)
                         await handle_media(message.type, getattr(message, message.type) or {}, sender, conversation)
+                    elif message.type == "order":
+                        logger.info("Carrito del catálogo recibido (id: %s)", message.id)
+                        await handle_order(message.order or {}, sender, conversation)
                     else:
                         logger.info("Respuesta interactiva recibida (id: %s)", message.id)
                         await handle_choice(message.interactive, sender, conversation)
@@ -388,3 +394,10 @@ async def privacy_policy() -> HTMLResponse:
 async def privacy_policy_old() -> RedirectResponse:
     """La dirección sin «.html» se publicó primero: sigue funcionando y lleva a la nueva."""
     return RedirectResponse("/privacidad.html", status_code=301)
+
+
+@app.get("/catalogo/precios.csv")
+async def catalog_prices() -> PlainTextResponse:
+    """Precios de precios.yaml para el catálogo de WhatsApp: Commerce Manager lo lee solo (app/carrito.py)."""
+    return PlainTextResponse(price_feed(), media_type="text/csv; charset=utf-8",
+                             headers={"Cache-Control": "no-store"})

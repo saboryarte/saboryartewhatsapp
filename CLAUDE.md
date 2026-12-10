@@ -27,6 +27,10 @@ puede no ser técnica: explícale todo en lenguaje sencillo, sin términos de pr
    `contenido/precios.yaml` con el mensaje `precios: <resumen de los cambios>`.
 5. Súbelo como pull request (rama `precios/<AAAA-MM-DD>`) para que quien administra el bot lo revise y lo
    despliegue. Dile que los precios nuevos empiezan a cobrarse cuando el bot se reinicie con esa versión.
+6. Recuérdale que el catálogo de WhatsApp también debe mostrar los precios nuevos: si está conectado al archivo
+   de precios de Especia (`docs/despliegue/catalogo-whatsapp.md`) se actualiza solo después del reinicio; si no,
+   hay que cambiarlos a mano en Commerce Manager → Catálogo → Artículos.
+   Si el catálogo muestra otro precio, Especia no cobra los carritos con ese producto: se los pasa a Juanita.
 
 Los precios solo viven en `contenido/precios.yaml`: de ahí salen el cobro en Bold, el resumen del pedido y lo que
 Especia responde. No escribas precios en `contenido/base_de_conocimiento.md` ni en el código.

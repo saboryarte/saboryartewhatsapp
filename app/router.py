@@ -39,6 +39,7 @@ from .handoff import (
     team_went_idle,
 )
 from . import archivo, bold
+from .carrito import cart_text, merge_kits, read_cart
 from .notify import notify_team
 from .orders import (
     ask_missing_shipping,
@@ -166,7 +167,7 @@ async def handle_text(body: str, sender: str, profile_name: str | None, conversa
         sent = await _resume(sender, conversation, "¡Hola de nuevo! 🌿 Sigamos donde íbamos.")
     elif conversation.paso == "P4M":
         sent = await _take_kit_mini(body, sender, conversation)
-    elif conversation.paso in ("P6", "P4K"):
+    elif conversation.paso in ("P6", "P4K", "P4C"):
         sent = await _take_order_items(body, sender, conversation)
     elif conversation.paso == "P7":
         sent = await _take_city(body, sender, conversation)
@@ -371,7 +372,7 @@ async def _answer_and_resume(body: str, sender: str, conversation: Conversation)
 # ── Pedido: P6 o kits (qué y cuánto) → P7 (ciudad) → P7B/P7C (envío) → P8 (resumen) ─
 
 _REINTENTO_TECNICO = "Uy, tuve un problema técnico leyendo tu mensaje 🙈 ¿Me lo repites, por favor?"
-_DATOS_DEL_PEDIDO = ("pedido_id", "pedido", "kit", "envio_guardado")
+_DATOS_DEL_PEDIDO = ("pedido_id", "pedido", "kit", "envio_guardado", "carrito")
 
 
 def _clear_order(conversation: Conversation) -> None:
@@ -474,15 +475,68 @@ async def _take_order_items(body: str, sender: str, conversation: Conversation) 
     return await _items_ready(sender, items, conversation)
 
 
-async def _items_ready(sender: str, items: list[dict], conversation: Conversation) -> str | None:
+async def _items_ready(sender: str, items: list[dict], conversation: Conversation, from_cart: bool = False) -> str | None:
     """Pedido listo: pasa a la ciudad de envío (P7) o, si ya se conocen los datos, al resumen."""
+    if cart := conversation.datos.get("carrito"):
+        # Respuesta a «qué mezclas lleva este kit» de un carrito: un kit por pregunta, y luego el siguiente.
+        cart["listos"] = [*cart["listos"], *({**item, "cantidad": 1} for item in items)]
+        cart["kits"] = cart["kits"][1:]
+        if cart["kits"]:
+            return await _ask_cart_kit(sender, conversation)
+        items = merge_kits(cart["listos"])
+        conversation.datos.pop("carrito")
     conversation.datos["pedido"] = items
     conversation.datos.pop("kit", None)
     logger.info("Pedido capturado: %d ítem(s)", len(items))
     # Si ya tenemos los datos de envío (p. ej. el cliente tocó «Cambiar algo»), se va directo al resumen.
     if not missing_shipping_fields(conversation.datos.get("envio", {})):
-        return await _show_summary(sender, conversation)
-    return await _show_step(sender, "P7", conversation)
+        return await _show_summary(sender, conversation, step_text("P6C") if from_cart else None)
+    return await _show_step(sender, "P7", conversation, body=get_step("P6C")["texto_ciudad"] if from_cart else None)
+
+
+# ── Carrito del catálogo de WhatsApp (P6C → P4C por cada kit → P7 o P8; P6H si algo no cuadra) ──
+
+async def handle_order(order: dict, sender: str, conversation: Conversation) -> None:
+    """El cliente envió un carrito desde el catálogo: se vuelve un pedido normal, cobrado con los precios de Especia."""
+    if _bot_is_silenced(conversation):
+        return
+    cart = read_cart(order)
+    note = (order.get("text") or "").strip()
+    logger.info("Carrito recibido: %d producto(s), %d kit(s) por armar, %d problema(s)",
+                len(cart.lineas), len(cart.kits), len(cart.problemas))
+    if cart.problemas:
+        conversation.datos["detalle"] = "\n".join([
+            "Carrito del catálogo: " + "; ".join(cart.lineas),
+            "Para revisar: " + " ".join(cart.problemas),
+            *([f"Nota del cliente: {note}"] if note else []),
+        ])
+        sent = await _handoff(sender, conversation, "carrito")
+    else:
+        _clear_order(conversation)
+        if cart.kits:
+            conversation.datos["carrito"] = {"listos": cart.listos, "kits": cart.kits, "total_kits": len(cart.kits)}
+            sent = await _ask_cart_kit(sender, conversation)
+        else:
+            sent = await _items_ready(sender, cart.listos, conversation, from_cart=True)
+    if sent:
+        conversation.add_turn(cart_text(order), sent)
+
+
+async def _ask_cart_kit(sender: str, conversation: Conversation) -> str | None:
+    """Pregunta las mezclas del siguiente kit del carrito. El primero lleva el saludo del carrito (P6C)."""
+    cart = conversation.datos["carrito"]
+    size, total = cart["kits"][0], cart["total_kits"]
+    number = total - len(cart["kits"]) + 1
+    conversation.datos["kit"] = size
+    step = get_step("P4C")
+    if total == 1:
+        text = _join(step_text("P6C"), step["texto"])
+    elif number == 1:
+        text = _join(step_text("P6C"), step["texto_varios"])
+    else:
+        text = step["texto_siguiente"]
+    text = text.replace("[tamaño]", str(size)).replace("[total]", str(total)).replace("[número]", str(number))
+    return await _show_step(sender, "P4C", conversation, body=text)
 
 
 def _shipping_line(envio: dict) -> str:
@@ -563,9 +617,12 @@ async def _take_shipping(body: str, sender: str, conversation: Conversation) -> 
     return await _show_summary(sender, conversation)
 
 
-async def _show_summary(sender: str, conversation: Conversation) -> str | None:
+async def _show_summary(sender: str, conversation: Conversation, intro: str | None = None) -> str | None:
     summary = order_summary(conversation.datos["pedido"], conversation.datos["envio"])
-    return await _show_step(sender, "P8", conversation, body=summary)
+    with_intro = f"{intro}\n\n{summary}" if intro else summary
+    # El saludo solo va si cabe: el resumen con los botones nunca se recorta.
+    body = with_intro if len(with_intro) <= _MAX_CUERPO_LISTA else summary
+    return await _show_step(sender, "P8", conversation, body=body)
 
 
 # ── Quejas (Q1 → Q2 o T1/T2) ──────────────────────────────────────────────────
@@ -974,6 +1031,7 @@ _MENSAJES_DE_TRASPASO = {
     "distribuidor": ("D1", "D1F"),
     "proveedor": ("V1", "V1F"),
     "pago": ("P16", "P16F"),
+    "carrito": ("P6H", "P6HF"),
 }
 
 

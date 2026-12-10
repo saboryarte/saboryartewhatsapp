@@ -34,6 +34,7 @@ MOTIVOS = {
     "queja_grave": "Reclamo grave: atender ya",
     "alianza": "Alianza, prensa o evento",
     "pago": "La transferencia no llegó: revisar el pago con el cliente",
+    "carrito": "Carrito del catálogo para revisar: un producto o un precio no cuadra",
 }
 _ETIQUETAS = {
     "pedido": ["Producto", "Pendiente de pago"],
@@ -43,6 +44,7 @@ _ETIQUETAS = {
     "queja_grave": ["Urgente"],
     "alianza": ["Alianzas"],
     "pago": ["Pagos"],
+    "carrito": ["Producto"],
 }
 # Regalos corporativos: prioridad alta en la temporada de fin de año.
 _MESES_TEMPORADA_REGALOS = (11, 12)

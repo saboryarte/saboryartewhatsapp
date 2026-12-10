@@ -153,6 +153,7 @@ Precios y voz de marca viven fuera del código, en la carpeta `contenido/`, para
 |---|---|---|
 | `precios.yaml` | Precios al público, kits armados y tarifas de envío. **Única fuente de precios**: de aquí salen el cobro en Bold, los resúmenes del pedido y lo que Especia responde. | Sí |
 | `base_de_conocimiento.md` | Lo que Especia sabe: marca, catálogo, envíos, pagos, puntos de venta. Las tablas de precios se generan desde `precios.yaml` (marcas `{{tabla_…}}`). | Sí |
+| `catalogo_whatsapp.yaml` | El ID de cada producto en el catálogo de WhatsApp (Commerce Manager → Catálogo → Artículos → «ID de contenido»). Sin precios. | Sí, con cada carrito |
 | `voz_whatsapp.md` | Cómo habla Especia en WhatsApp, sacado del manual aprobado. | Sí |
 | `voz_de_marca.md` | Manual de tono completo, tal como lo aprobó la marca (sobre todo para Instagram). | No: nombra otras cuentas y trae reglas de redes |
 
@@ -165,6 +166,12 @@ Precios y voz de marca viven fuera del código, en la carpeta `contenido/`, para
 Los precios nuevos se cobran cuando el bot se reinicia con esa versión. También se puede editar `contenido/precios.yaml` directamente en github.com.
 
 **Si el archivo queda mal escrito** (un precio con puntos, una mezcla borrada, un nombre cambiado), Especia no cobra con datos dudosos: sigue con los últimos precios válidos (copia en `data/precios_validos.json`) y envía un correo al equipo con el error. Sin ninguna copia válida, el bot no arranca.
+
+## Pedidos desde el catálogo de WhatsApp
+
+El cliente puede armar un carrito en el catálogo del número de Saboryarte y enviarlo. El catálogo debe ser el de Commerce Manager, conectado al número (en coexistencia se conecta a mano desde la app; ver `docs/despliegue/catalogo-whatsapp.md`). Especia lo convierte en un pedido normal: reconoce cada producto por su ID (`contenido/catalogo_whatsapp.yaml`), pregunta las mezclas de cada kit (uno a la vez, así dos kits pueden llevar sabores distintos) y sigue con el envío, el resumen y el pago. **Siempre cobra con `precios.yaml`**, no con el precio del catálogo.
+
+Si el carrito trae un producto sin ID en `catalogo_whatsapp.yaml` o un precio distinto al de `precios.yaml`, Especia no cobra: le dice al cliente que Juanita revisa su pedido y le envía al equipo la ficha con lo que no cuadra. Para que eso no pase, Especia publica sus precios en `/catalogo/precios.csv` (ID y precio de cada producto) y Commerce Manager lo puede leer solo cada día; si el catálogo no está conectado a ese archivo, hay que cambiar el precio también a mano en Commerce Manager. Cómo conectarlo: `docs/despliegue/catalogo-whatsapp.md`.
 
 ## Pagos y registro de pedidos
 
@@ -197,6 +204,7 @@ whatsapp-claude-agent/
 │   ├── exporte.py     # Excel diario de pedidos (correo y Drive)
 │   ├── postventa.py   # Plantilla «¿Cómo te llegó tu pedido?» (O4), cron diario
 │   ├── hoja_precios.py # Hoja de precios para la dueña: exportar e importar con validación
+│   ├── carrito.py     # Carritos del catálogo de WhatsApp: IDs, precios y kits por armar
 │   ├── orders.py      # Cálculos del pedido: subtotal, tarifa de envío por ciudad y resumen (P8)
 │   ├── handoff.py     # Traspaso: horario, ficha, silencio, reactivación y alertas
 │   ├── notify.py      # Aviso al equipo por correo (SMTP)
