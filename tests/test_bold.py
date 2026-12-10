@@ -281,6 +281,41 @@ class TestAvisos:
         aviso_bold(client, "SALE_REJECTED", total=0, link_id="")
         mocks["info_link"].assert_not_called()
 
+    # Revisión periódica: si el aviso de Bold no llega, Especia consulta los links pendientes cada pocos minutos.
+    def test_revision_periodica_confirma_un_pago_sin_aviso(self, client, mocks, pedido_con_link, monkeypatch):
+        from app.main import _check_bold_payments
+        monkeypatch.setattr(settings, "bold_sandbox", False)
+        mocks["info_link"].return_value = {"status": "PAID", "total": 64_000, "transaction_id": "TD2PQ"}
+        assert asyncio.run(_check_bold_payments()) == 1
+        pedido = get_order(1)
+        assert pedido.estado == PAGADO and pedido.payment_id == "TD2PQ"
+        assert mocks["buttons"].call_args.args[1].startswith("¡Pago confirmado!")
+        assert "Pedido pagado SAB-00001" in mocks["notify"].call_args.args[0]
+        assert asyncio.run(_check_bold_payments()) == 0  # no se confirma dos veces
+
+    def test_revision_periodica_sin_pagar_no_cambia_nada(self, client, mocks, pedido_con_link, monkeypatch):
+        from app.main import _check_bold_payments
+        monkeypatch.setattr(settings, "bold_sandbox", False)
+        mocks["info_link"].return_value = {"status": "ACTIVE", "total": 64_000}
+        assert asyncio.run(_check_bold_payments()) == 0
+        assert get_order(1).estado == PENDIENTE
+        mocks["notify"].assert_not_called()
+
+    def test_revision_periodica_no_corre_en_pruebas_ni_sin_bold(self, client, mocks, pedido_con_link, monkeypatch):
+        from app.main import _check_bold_payments
+        assert asyncio.run(_check_bold_payments()) == 0  # ambiente de pruebas
+        monkeypatch.setattr(settings, "bold_sandbox", False)
+        monkeypatch.setattr(settings, "bold_api_key", "")
+        assert asyncio.run(_check_bold_payments()) == 0
+        mocks["info_link"].assert_not_called()
+
+    def test_revision_periodica_si_bold_falla_no_rompe_el_ciclo(self, client, mocks, pedido_con_link, monkeypatch):
+        from app.main import _check_bold_payments
+        monkeypatch.setattr(settings, "bold_sandbox", False)
+        mocks["info_link"].side_effect = httpx.ConnectError("Bold no responde")
+        assert asyncio.run(_check_bold_payments()) == 0
+        assert get_order(1).estado == PENDIENTE
+
 
 # ── Cliente HTTP de Bold ──────────────────────────────────────────────────────
 

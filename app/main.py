@@ -23,8 +23,9 @@ from .orders import describe_item
 from .pedidos import get_order
 from .router import (
     check_unanswered_handoffs, handle_bold_event, handle_choice, handle_media, handle_team_message, handle_text,
-    resolve_transfer,
+    reconcile_pending_links, resolve_transfer,
 )
+from . import bold
 from .state import load_conversation, mark_processed, save_conversation
 from .usage import remitente_actual
 from .whatsapp import WhatsAppContact, WhatsAppMessage, WhatsAppPayload, interactive_reply
@@ -36,6 +37,24 @@ logger = logging.getLogger(__name__)
 _ALERT_CHECK_SECONDS = 60
 # Cada cuánto se borra lo que ya cumplió su plazo de retención (archivo.py).
 _PURGE_SECONDS = 24 * 3600
+# Cada cuánto se consulta en Bold si los links pendientes ya se pagaron: así un aviso de Bold que no llega no deja
+# al cliente sin confirmación (el aviso sigue siendo la vía rápida).
+_BOLD_CHECK_SECONDS = 5 * 60
+
+
+async def _check_bold_payments() -> int:
+    """Marca pagados los links que Bold reporta PAID aunque su aviso no haya llegado. En el ambiente de pruebas no:
+    ahí los links pagados quedan en PROCESSING y nunca figuran PAID."""
+    if not bold.is_enabled() or settings.bold_sandbox:
+        return 0
+    try:
+        paid = await reconcile_pending_links()
+    except Exception:
+        logger.exception("Error consultando en Bold los pagos pendientes")
+        return 0
+    if paid:
+        logger.warning("Bold: %d pago(s) confirmados al consultar Bold; su aviso no llegó a tiempo", paid)
+    return paid
 
 
 def _purge() -> None:
@@ -46,13 +65,16 @@ def _purge() -> None:
 
 
 async def _alert_loop() -> None:
-    last_purge = 0.0
+    last_purge = last_bold = 0.0
     while True:
         await asyncio.sleep(_ALERT_CHECK_SECONDS)
         try:
             await check_unanswered_handoffs()
         except Exception:
             logger.exception("Error revisando traspasos sin respuesta")
+        if time.time() - last_bold >= _BOLD_CHECK_SECONDS:
+            await _check_bold_payments()
+            last_bold = time.time()
         if time.time() - last_purge >= _PURGE_SECONDS:
             _purge()
             try:

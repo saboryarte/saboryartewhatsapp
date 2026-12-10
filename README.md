@@ -168,7 +168,7 @@ Los precios nuevos se cobran cuando el bot se reinicia con esa versión. Tambié
 
 ## Pagos y registro de pedidos
 
-En el resumen del pedido el cliente elige **«Pagar con Bold»** (link de tarjeta, PSE, Botón Bancolombia o Nequi; el webhook de Bold confirma el pago) o **«Transferencia»** (Especia da los datos de la cuenta de Bancolombia y pide el comprobante). El comprobante (foto o PDF) se guarda con el pedido y le llega al equipo por correo con los botones **«Confirmar pago»** y **«No llegó»**: al confirmar, Especia le avisa al cliente. Los botones necesitan `PUBLIC_BASE_URL` y `TRANSFER_LINK_SECRET`; sin ellos se confirma con `python -m app.transferencias confirmar SAB-00003`.
+En el resumen del pedido el cliente elige **«Pagar con Bold»** (link de tarjeta, PSE, Botón Bancolombia o Nequi; el webhook de Bold confirma el pago y, si su aviso no llega, Especia consulta en Bold los links pendientes cada 5 minutos) o **«Transferencia»** (Especia da los datos de la cuenta de Bancolombia y pide el comprobante). El comprobante (foto o PDF) se guarda con el pedido y le llega al equipo por correo con los botones **«Confirmar pago»** y **«No llegó»**: al confirmar, Especia le avisa al cliente. Los botones necesitan `PUBLIC_BASE_URL` y `TRANSFER_LINK_SECRET`; sin ellos se confirma con `python -m app.transferencias confirmar SAB-00003`.
 
 Los pedidos quedan en la tabla `pedidos` de `data/conversaciones.db` (en el servidor). Cada día a las 7:00 p. m. `python -m app.exporte diario` envía al equipo un Excel con los pedidos del día y el acumulado del mes, y lo deja en la carpeta de pedidos de Google Drive.
 
