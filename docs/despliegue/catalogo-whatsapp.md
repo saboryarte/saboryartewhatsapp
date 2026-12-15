@@ -60,6 +60,9 @@ nada en coexistencia). El campo «Quantity to sell» no se puede editar desde el
    conectar el mismo catálogo otra vez y revisar que el carrito siga encendido. Si tampoco, soporte de Meta desde
    WhatsApp Manager → Ayuda.
 
+Una prueba rápida: escribirle «catálogo» a Especia desde un celular de cliente. Responde con el botón «Ver
+catálogo»; si en vez de eso muestra «Kits / Hacer mi pedido», Meta rechazó el mensaje del catálogo.
+
 La API de Meta no muestra la configuración del catálogo de un número en coexistencia (`whatsapp_commerce_settings`
 responde vacío aunque esté encendida), así que esto solo se confirma desde los celulares.
 

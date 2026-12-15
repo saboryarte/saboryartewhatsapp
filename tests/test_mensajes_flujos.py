@@ -9,7 +9,7 @@ MENSAJES = json.loads((ROOT / "app/flows/mensajes.json").read_text(encoding="utf
 PASOS = [paso for flujo in MENSAJES["flujos"].values() for paso in flujo["pasos"]]
 POR_ID = {paso["id"]: paso for paso in PASOS}
 
-TIPOS = {"texto", "botones", "lista", "libre", "traspaso", "plantilla", "formulario"}
+TIPOS = {"texto", "botones", "lista", "catalogo", "libre", "traspaso", "plantilla", "formulario"}
 
 # Límites de mensajes interactivos de WhatsApp Cloud API
 MAX_BOTONES, MAX_TITULO_BOTON = 3, 20
@@ -64,7 +64,12 @@ def test_listas_dentro_de_limites(paso):
         assert _largo(op.get("descripcion", "")) <= MAX_DESCRIPCION_FILA, op["descripcion"]
 
 
-@pytest.mark.parametrize("paso", [p for p in PASOS if p["tipo"] not in ("botones", "lista", "plantilla")], ids=lambda p: p["id"])
+@pytest.mark.parametrize("paso", [p for p in PASOS if p["tipo"] == "catalogo"], ids=lambda p: p["id"])
+def test_catalogo_dentro_de_limites(paso):
+    assert _largo(paso["texto"]) <= MAX_CUERPO_INTERACTIVO
+
+
+@pytest.mark.parametrize("paso", [p for p in PASOS if p["tipo"] not in ("botones", "lista", "catalogo", "plantilla")], ids=lambda p: p["id"])
 def test_texto_dentro_de_limites(paso):
     assert _largo(paso["texto"]) <= MAX_CUERPO_TEXTO
 

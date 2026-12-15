@@ -84,7 +84,7 @@ def record(remitente: str, quien: str, texto: str) -> None:
 
 
 def outgoing_text(message: dict) -> str:
-    """Texto legible de un mensaje que envía Especia (texto, lista, botones o formulario)."""
+    """Texto legible de un mensaje que envía Especia (texto, lista, botones, catálogo o formulario)."""
     if message.get("type") == "text":
         return message["text"]["body"]
     interactive = message.get("interactive") or {}
@@ -95,6 +95,8 @@ def outgoing_text(message: dict) -> str:
         return f"{body}\n[Lista «{action.get('button', '')}»: {' / '.join(titles)}]"
     if interactive.get("type") == "button":
         return f"{body}\n[Botones: {' / '.join(b['reply']['title'] for b in action.get('buttons', []))}]"
+    if interactive.get("type") == "catalog_message":
+        return f"{body}\n[Botón «Ver catálogo»]"
     if interactive.get("type") == "flow":
         return f"{body}\n[Formulario: {(action.get('parameters') or {}).get('flow_cta', '')}]"
     return body

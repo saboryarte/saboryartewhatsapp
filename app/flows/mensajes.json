@@ -2,7 +2,7 @@
   "version": "2026-11-25",
   "fuente": "Artefacto «Chatbot WhatsApp Saboryarte — Flujos del chatbot» (versión simplificada de noviembre de 2026: menú de 4 opciones y traspaso directo para regalos, distribuidores y proveedores), adaptado a este proyecto. Ver docs/flujos/saboryarte.md.",
   "convenciones": {
-    "tipo": "texto | botones (máx. 3) | lista (máx. 10 filas) | libre (espera texto del cliente) | traspaso (pasa a una persona) | plantilla (requiere aprobación de Meta)",
+    "tipo": "texto | botones (máx. 3) | lista (máx. 10 filas) | catalogo (botón «Ver catálogo» que abre el catálogo de WhatsApp) | libre (espera texto del cliente) | traspaso (pasa a una persona) | plantilla (requiere aprobación de Meta)",
     "corchetes": "El texto entre [corchetes] es un dato que se completa en tiempo de ejecución o que está pendiente de confirmar.",
     "va_a": "Id del paso al que lleva la opción. Las opciones sin va_a se resuelven con la lógica del flujo (ver notas).",
     "notas": "Instrucciones internas. Nunca se envían al cliente."
@@ -103,6 +103,12 @@
               "va_a": "P6"
             }
           ]
+        },
+        {
+          "id": "PK",
+          "tipo": "catalogo",
+          "texto": "¡Aquí está nuestro catálogo! 🧂 Ahí ves todas las mezclas y los kits con su precio.\nAgrega al carrito lo que quieras y envíamelo: yo te ayudo a terminar tu pedido 💛",
+          "notas": "Solo cuando el cliente lo pide por su cuenta, sin que ningún mensaje se lo ofrezca: escribe «catálogo», «productos», «todos los productos», «PDF» (salvo el PDF de un comprobante) o pide verlo con otras palabras (Claude responde IR:catalogo). Llega con el botón «Ver catálogo», que abre el catálogo «Saboryarte - WhatsApp» de Commerce Manager; el carrito que envía el cliente lo atiende P6C. Si Meta rechaza el mensaje (p. ej. el catálogo se desconectó), se muestra P1 para pedir por el paso a paso."
         },
         {
           "id": "P4",

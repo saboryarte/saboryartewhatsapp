@@ -22,7 +22,14 @@ from .flows import (
     ordered_mix_ids,
     step_text,
 )
-from .greetings import is_greeting, is_human_request, is_menu_request, normalize_text, pick_welcome
+from .greetings import (
+    is_catalog_request,
+    is_greeting,
+    is_human_request,
+    is_menu_request,
+    normalize_text,
+    pick_welcome,
+)
 from .handoff import (
     COLOMBIA,
     MOTIVOS,
@@ -79,7 +86,7 @@ from .pedidos import (
 )
 from . import transferencias
 from .state import Conversation, list_handoffs, load_conversation, mark_processed, save_conversation
-from .whatsapp import download_media, interactive_reply, send_buttons, send_list, send_text
+from .whatsapp import download_media, interactive_reply, send_buttons, send_catalog, send_list, send_text
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +115,8 @@ async def _show_step(
     elif step["tipo"] == "botones":
         shown_rows = button_rows(step_id)
         sent = await send_buttons(sender, text, shown_rows)
+    elif step["tipo"] == "catalogo":
+        sent = await send_catalog(sender, text)
     else:
         sent = await send_text(sender, text)
     if not sent:
@@ -150,6 +159,9 @@ async def handle_text(body: str, sender: str, profile_name: str | None, conversa
     elif is_menu_request(body):
         logger.info("Menú solicitado, se reinicia el flujo")
         sent = await _show_step(sender, MENU_PRINCIPAL, conversation)
+    elif is_catalog_request(body):
+        logger.info("Catálogo solicitado")
+        sent = await _show_catalog(sender, conversation)
     elif option := _typed_option(body, conversation):
         # Escribir el texto de una opción visible cuenta como tocarla.
         logger.info("Texto reconocido como la opción '%s'", option["id"])
@@ -217,6 +229,11 @@ _NO_ENTIENDO = "NO_ENTIENDO"
 _IR = re.compile(r"^\s*IR:\s*([a-z0-9_]+)\s*$", re.IGNORECASE)
 
 
+def _body_limit(tipo: str) -> int:
+    """Largo máximo del texto según el tipo de mensaje: los interactivos (también el catálogo) admiten menos."""
+    return _MAX_CUERPO_LISTA if tipo in (*_INTERACTIVOS, "catalogo") else 4096
+
+
 async def _navigate(reply: str, body: str, sender: str, conversation: Conversation) -> bool:
     """Si Claude respondió «IR:<destino>», lleva al cliente ahí como si hubiera tocado la opción. True si lo hizo
     (la respuesta y el turno ya quedaron guardados)."""
@@ -238,7 +255,9 @@ async def _navigate(reply: str, body: str, sender: str, conversation: Conversati
 
 
 async def _written_route(target: str, sender: str, conversation: Conversation) -> str | None:
-    """Rutas a las que se llega escribiendo: queja (Q1), alianza (O3) y «por ahora no» (P10)."""
+    """Rutas a las que se llega escribiendo: queja (Q1), alianza (O3), catálogo (PK) y «por ahora no» (P10)."""
+    if target == "catalogo":
+        return await _show_catalog(sender, conversation)
     if target == "queja":
         return await _show_step(sender, "Q1", conversation)
     if target == "alianza":
@@ -246,6 +265,16 @@ async def _written_route(target: str, sender: str, conversation: Conversation) -
     sent = await _show_step(sender, "P10", conversation)
     conversation.reset_flow()
     return sent
+
+
+async def _show_catalog(sender: str, conversation: Conversation) -> str | None:
+    """El botón «Ver catálogo» (PK). Si Meta no lo acepta (p. ej. el catálogo se desconectó del número), el cliente
+    no se queda sin respuesta: recibe las opciones de compra del paso a paso (P1)."""
+    sent = await _show_step(sender, "PK", conversation)
+    if sent:
+        return sent
+    logger.warning("Meta no aceptó el mensaje de catálogo: se muestran las opciones de compra")
+    return await _show_step(sender, "P1", conversation)
 
 
 def _join(first: str, second: str | None, limit: int = _MAX_CUERPO_LISTA) -> str:
@@ -291,7 +320,7 @@ async def _resend(sender: str, conversation: Conversation, body: str) -> str | N
     shown = conversation.opciones
     if not shown:
         return await _show_step(sender, MENU_PRINCIPAL, conversation, body=body)
-    limit = _MAX_CUERPO_LISTA if shown["tipo"] in _INTERACTIVOS else 4096
+    limit = _body_limit(shown["tipo"])
     if len(body) > limit:
         # Texto demasiado largo para ir con las opciones: va aparte y luego las opciones con su texto original.
         first = await _reply_text(sender, body)
@@ -300,6 +329,8 @@ async def _resend(sender: str, conversation: Conversation, body: str) -> str | N
         sent = await send_list(sender, body, shown["boton"], shown["filas"])
     elif shown["tipo"] == "botones":
         sent = await send_buttons(sender, body, shown["filas"])
+    elif shown["tipo"] == "catalogo":
+        sent = await send_catalog(sender, body)
     else:
         sent = await send_text(sender, body)
     if sent:
@@ -312,8 +343,7 @@ async def _resume(sender: str, conversation: Conversation, intro: str) -> str | 
     shown = conversation.opciones
     if not shown:
         return await _show_step(sender, MENU_PRINCIPAL, conversation)
-    limit = _MAX_CUERPO_LISTA if shown["tipo"] in _INTERACTIVOS else 4096
-    return await _resend(sender, conversation, _join(intro, shown["cuerpo"], limit))
+    return await _resend(sender, conversation, _join(intro, shown["cuerpo"], _body_limit(shown["tipo"])))
 
 
 async def _shortcuts(sender: str, conversation: Conversation, reply: str) -> str | None:

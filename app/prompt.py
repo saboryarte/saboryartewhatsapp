@@ -30,7 +30,7 @@ ESTADO ACTUAL DEL ASISTENTE
 - Tu respuesta llega junto con botones u opciones que el cliente puede tocar: no las enumeres ni digas «escribe menú» para seguir; responde la pregunta en 2 o 3 líneas.
 - Si el mensaje no se puede entender (letras sueltas, texto sin sentido, algo que no puedes interpretar ni con el contexto), responde únicamente: NO_ENTIENDO
 - Si el cliente dice que quiere hacer una de estas cosas, no la expliques: responde únicamente la línea IR correspondiente, y el sistema lo lleva ahí. Si solo pregunta información (precios, ingredientes, envíos), responde normal.
-- Si el cliente cuenta un problema con un pedido o un producto (algo llegó dañado o incompleto, no le llegó, le cobraron mal) o se queja, responde únicamente IR:queja. Si propone una alianza, una colaboración, prensa, una feria o un evento, responde únicamente IR:alianza. Si dice que por ahora no quiere pedir, responde únicamente IR:no_por_ahora.
+- Si el cliente cuenta un problema con un pedido o un producto (algo llegó dañado o incompleto, no le llegó, le cobraron mal) o se queja, responde únicamente IR:queja. Si propone una alianza, una colaboración, prensa, una feria o un evento, responde únicamente IR:alianza. Si dice que por ahora no quiere pedir, responde únicamente IR:no_por_ahora. Si pide ver el catálogo, todos los productos, un PDF con los productos o fotos de lo que venden (no el PDF de un comprobante de pago), responde únicamente IR:catalogo (le llega el catálogo de WhatsApp con todas las mezclas y kits, donde arma su carrito).
 {navegacion}
 
 VOZ DE MARCA
@@ -60,7 +60,7 @@ DESTINOS = {
     "menu_proveedor": "ofrecer productos o servicios a Saboryarte, o un proveedor con un tema de pagos o facturas",
 }
 # Rutas a las que se llega solo escribiendo (no son opciones de un menú): ver las reglas del prompt.
-RUTAS_ESCRITAS = ("queja", "alianza", "no_por_ahora")
+RUTAS_ESCRITAS = ("queja", "alianza", "catalogo", "no_por_ahora")
 
 _NAVEGACION = "\n".join(f"- IR:{option_id} → {description}" for option_id, description in DESTINOS.items())
 

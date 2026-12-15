@@ -111,6 +111,15 @@ async def send_buttons(to: str, body: str, buttons: list[dict[str, str]]) -> boo
     })
 
 
+async def send_catalog(to: str, body: str) -> bool:
+    """Mensaje con el botón «Ver catálogo»: abre el catálogo de Commerce Manager conectado al número, donde el
+    cliente ve todos los productos y arma su carrito. La foto de muestra es la del primer producto del catálogo."""
+    return await _send(to, {
+        "type": "interactive",
+        "interactive": {"type": "catalog_message", "body": {"text": body}, "action": {"name": "catalog_message"}},
+    })
+
+
 def interactive_reply(interactive: dict[str, Any] | None) -> dict[str, Any] | None:
     """Extrae {id, title} de la respuesta a una lista o a un botón; None si no es una respuesta."""
     if not interactive:

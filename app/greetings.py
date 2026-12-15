@@ -72,6 +72,30 @@ def is_menu_request(text: str) -> bool:
     return _normalize(text) in _MENU_REQUESTS
 
 
+# Pedir el catálogo: «catálogo», «me mandas el catálogo?», «todos los productos», «PDF», «tienen el pdf?».
+# No se anuncia en ningún mensaje: es para quien lo escribe por su cuenta en vez de tocar las opciones.
+# Solo en mensajes cortos: en uno largo («el catálogo dice 48 mil pero me cobraron 50») la palabra es parte de otra
+# cosa y responde Claude, que igual lleva al catálogo (IR:catalogo) si el cliente lo está pidiendo.
+_CATALOG_REQUEST_RE = re.compile(
+    r"\bcatalogos?\b|\bpdf\b|\btod[oa]s\s+(?:l[oa]s\s+|sus\s+)?(?:productos|mezclas)\b"
+)
+_CATALOG_ALONE = {"productos", "los productos", "ver productos", "sus productos"}
+_MAX_CATALOG_WORDS = 8
+# «Te envié el PDF del comprobante»: un PDF de un pago no es pedir el catálogo.
+_NOT_CATALOG_RE = re.compile(r"\b(?:comprobantes?|pagos?|pague|transferencias?|transferi|consignacion|recibos?|"
+                             r"facturas?|envie|mande|adjunto|adjunte)\b")
+
+
+def is_catalog_request(text: str) -> bool:
+    """True si el cliente pide ver el catálogo o todos los productos."""
+    normalized = _normalize(text)
+    if normalized in _CATALOG_ALONE:
+        return True
+    if len(normalized.split()) > _MAX_CATALOG_WORDS or _NOT_CATALOG_RE.search(normalized):
+        return False
+    return bool(_CATALOG_REQUEST_RE.search(normalized))
+
+
 def _first_name(profile_name: str | None) -> str | None:
     if not profile_name:
         return None
