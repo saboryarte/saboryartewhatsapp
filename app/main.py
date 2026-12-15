@@ -398,6 +398,6 @@ async def privacy_policy_old() -> RedirectResponse:
 
 @app.get("/catalogo/precios.csv")
 async def catalog_prices() -> PlainTextResponse:
-    """Precios de precios.yaml para el catálogo de WhatsApp: Commerce Manager lo lee solo (app/carrito.py)."""
+    """Precios de precios.yaml con los IDs del catálogo de WhatsApp, para compararlos con él (app/carrito.py)."""
     return PlainTextResponse(price_feed(), media_type="text/csv; charset=utf-8",
                              headers={"Cache-Control": "no-store"})

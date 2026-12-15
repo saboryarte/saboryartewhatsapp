@@ -106,8 +106,9 @@ def read_cart(order: dict[str, Any]) -> Carrito:
 def price_feed() -> str:
     """Archivo de precios para el catálogo de WhatsApp: una fila por producto con ID, con el precio de precios.yaml.
 
-    Commerce Manager lo lee desde /catalogo/precios.csv (un archivo programado que solo actualiza precios), así el
-    catálogo muestra lo mismo que cobra Especia. Solo trae «id» y «price»: no crea ni borra productos.
+    Se publica en /catalogo/precios.csv para comparar con el catálogo. Commerce Manager no lo puede leer solo: el
+    catálogo se creó a mano y Meta solo acepta un archivo de precios encima de un archivo de datos completo
+    (docs/despliegue/catalogo-whatsapp.md). Solo trae «id» y «price».
     """
     lines = ["id,price"]
     for retailer_id, product_id in sorted(catalog_ids().items(), key=lambda pair: pair[1]):
