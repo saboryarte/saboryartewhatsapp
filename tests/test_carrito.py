@@ -277,3 +277,26 @@ class TestArchivoDePrecios:
     def test_cambia_con_precios_yaml(self, monkeypatch):
         monkeypatch.setattr(carrito, "kit_price", lambda size: 50_000 if size == 2 else None)
         assert '"302",50000.00 COP' in carrito.price_feed()
+
+
+class TestArchivoReal:
+    """contenido/catalogo_whatsapp.yaml con los IDs de Commerce Manager (catálogo «Saboryarte - WhatsApp»)."""
+
+    @pytest.fixture(autouse=True)
+    def archivo_real(self, monkeypatch):
+        monkeypatch.setattr(carrito, "_RUTA", carrito.Path(carrito.__file__).parent.parent / "contenido/catalogo_whatsapp.yaml")
+
+    def test_los_12_productos_tienen_id_y_precio(self):
+        filas = carrito.price_feed().splitlines()
+        assert len(filas) == 1 + 12
+        assert '"kit-x2",48000.00 COP' in filas and '"mezcla-tierra-de-fuego",26000.00 COP' in filas
+
+    def test_un_carrito_con_los_precios_del_catalogo_no_tiene_problemas(self):
+        cart = carrito.read_cart({"product_items": [
+            {"product_retailer_id": "kit-x2", "quantity": 1, "item_price": 48000, "currency": "COP"},
+            {"product_retailer_id": "sal-de-oro", "quantity": 2, "item_price": 26000, "currency": "COP"},
+            {"product_retailer_id": "kit-mini", "quantity": 1, "item_price": 60000, "currency": "COP"},
+        ]})
+        assert cart.problemas == []
+        assert cart.kits == [2]
+        assert cart.listos == [{"producto": "sal_de_oro", "cantidad": 2}, {"producto": "kit_mini", "cantidad": 1}]

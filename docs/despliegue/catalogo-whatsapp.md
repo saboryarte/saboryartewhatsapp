@@ -54,7 +54,7 @@ El archivo tiene una fila por cada producto que ya tiene ID, con el precio de `c
 
 ```
 id,price
-"28374651",48000.00 COP
+"kit-x2",48000.00 COP
 ```
 
 Solo trae el ID y el precio: no crea productos, no los borra y no cambia fotos, nombres ni disponibilidad. Si
